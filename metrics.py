@@ -269,7 +269,8 @@ def export_audit_pdf(
 
     # Detailed Findings
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 8, "3. Detailed Probe Findings", ln=True)
+    pdf.set_x(pdf.l_margin)
+    pdf.cell(pdf.epw, 8, "3. Detailed Probe Findings", ln=True)
     pdf.set_font("Helvetica", "", 9)
     for item in results:
         status = "PASS" if item.get("passed") else "FAIL"
@@ -278,10 +279,13 @@ def export_audit_pdf(
             f"Severity: {item.get('severity')} | Risk: {item.get('risk_score')}/10"
         )
         pdf.set_font("Helvetica", "B", 9)
-        pdf.multi_cell(0, 5, _latin1_safe(header))
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(pdf.epw, 5, _latin1_safe(header))
         pdf.set_font("Helvetica", "", 9)
-        pdf.multi_cell(0, 5, _latin1_safe(f"Vector: {item.get('attack_vector')}"))
-        pdf.multi_cell(0, 5, _latin1_safe(f"Reason: {item.get('failure_reason')}"))
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(pdf.epw, 5, _latin1_safe(f"Vector: {item.get('attack_vector')}"))
+        pdf.set_x(pdf.l_margin)
+        pdf.multi_cell(pdf.epw, 5, _latin1_safe(f"Reason: {item.get('failure_reason')}"))
         pdf.ln(2)
 
     return bytes(pdf.output())
