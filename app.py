@@ -52,9 +52,15 @@ with st.sidebar:
 
     if not demo_mode:
         if backend_mode == "Gemini Developer API":
+            default_api_key = os.environ.get("GEMINI_API_KEY", "")
+            if not default_api_key:
+                try:
+                    default_api_key = st.secrets.get("GEMINI_API_KEY", "")
+                except Exception:
+                    default_api_key = ""
             api_key = st.text_input(
                 "GEMINI_API_KEY",
-                value=os.environ.get("GEMINI_API_KEY", ""),
+                value=default_api_key,
                 type="password",
             )
         else:
