@@ -227,6 +227,16 @@ def export_audit_pdf(
         ),
         ln=True,
     )
+    if metadata.get("company_type") or metadata.get("role"):
+        pdf.cell(
+            0,
+            6,
+            _latin1_safe(
+                f"Company Type: {metadata.get('company_type', 'N/A')} | "
+                f"AI Role: {metadata.get('role', 'N/A')}"
+            ),
+            ln=True,
+        )
     pdf.ln(4)
 
     # Executive Summary

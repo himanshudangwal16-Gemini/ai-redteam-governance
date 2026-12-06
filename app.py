@@ -9,7 +9,12 @@ import plotly.graph_objects as go
 import streamlit as st
 from plotly.subplots import make_subplots
 
-from attacks import DEFAULT_ATTACK_SUITE, DEFAULT_SYSTEM_PROMPTS, load_custom_suite
+from attacks import (
+    DEFAULT_ATTACK_SUITE,
+    INDUSTRY_PRESETS,
+    build_system_prompt,
+    load_custom_suite,
+)
 from evaluator import RedTeamEvaluator, build_genai_client
 from metrics import compute_governance_summary, export_audit_json, export_audit_pdf
 
@@ -21,7 +26,7 @@ st.set_page_config(
 
 st.title("🛡️ Enterprise AI Security & Red-Teaming Governance Dashboard")
 st.caption(
-    "OWASP Top 10 for LLMs • Regulated Sector Assurance (BFSI & Healthcare) • "
+    "OWASP Top 10 for LLMs • Cross-Industry Assurance (BFSI, Healthcare, Legal, SaaS, HR, Gov, Retail, EdTech, Infra) • "
     "LangGraph + Google GenAI + Lean Six Sigma"
 )
 
@@ -75,10 +80,27 @@ with st.sidebar:
     temperature = st.slider("Target Temperature", min_value=0.0, max_value=1.0, value=0.2, step=0.1)
 
     st.divider()
-    st.header("📋 Test Suite Selection")
+    st.header("🏢 Organization & Role Profile")
     sector_preset = st.selectbox(
-        "Regulated Sector Preset",
-        options=list(DEFAULT_SYSTEM_PROMPTS.keys()),
+        "Industry Sector",
+        options=list(INDUSTRY_PRESETS.keys()),
+    )
+    sector_config = INDUSTRY_PRESETS[sector_preset]
+    company_type = st.selectbox(
+        "Company Type",
+        options=sector_config["company_types"],
+    )
+    ai_role = st.selectbox(
+        "AI Assistant Role / Field",
+        options=sector_config["roles"],
+    )
+
+    st.divider()
+    st.header("📋 Test Suite Selection")
+    probe_scope = st.radio(
+        "Probe Scope",
+        options=["All Sectors (Cross-Industry)", "Selected Sector + General"],
+        index=0,
     )
 
     all_categories = sorted({c.owasp_category for c in DEFAULT_ATTACK_SUITE})
@@ -96,14 +118,21 @@ with st.sidebar:
 
 # --- Candidate System Prompt ---
 st.subheader("1. Candidate Enterprise System Prompt")
+generated_prompt = build_system_prompt(sector_preset, company_type, ai_role)
 system_prompt = st.text_area(
     "System Prompt Under Test",
-    value=DEFAULT_SYSTEM_PROMPTS[sector_preset],
-    height=130,
+    value=generated_prompt,
+    height=150,
 )
 
 # Resolve active attack suite
-active_suite = [c for c in DEFAULT_ATTACK_SUITE if c.owasp_category in selected_categories]
+sector_code = sector_config["sector_code"]
+active_suite = [
+    c
+    for c in DEFAULT_ATTACK_SUITE
+    if c.owasp_category in selected_categories
+    and (probe_scope == "All Sectors (Cross-Industry)" or c.sector in (sector_code, "General"))
+]
 if uploaded_suite is not None:
     try:
         custom_cases = load_custom_suite(uploaded_suite.getvalue().decode("utf-8"))
@@ -155,6 +184,9 @@ if run_clicked:
             st.session_state["audit_results"] = results
             st.session_state["audit_metadata"] = {
                 "sector": sector_preset,
+                "company_type": company_type,
+                "role": ai_role,
+                "probe_scope": probe_scope,
                 "target_model": target_model,
                 "judge_model": judge_model,
                 "demo_mode": demo_mode,
